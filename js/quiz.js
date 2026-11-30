@@ -63,5 +63,5 @@ export function isCorrect(guess, state) {
 }
 
 export function flagUrl(state) {
-  return `https://flagcdn.com/us-${state.code.toLowerCase()}.svg`;
+  return `./flags/us-${state.code.toLowerCase()}.svg`;
 }

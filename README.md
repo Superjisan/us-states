@@ -4,9 +4,9 @@ Guess the state shown on each flag. Each game shuffles all 50 states and tracks 
 
 ## Run locally
 
-Serve the repository with any static HTTP server. For example, run `python3 -m http.server 8000` and open `http://localhost:8000`. Use HTTPS or localhost so the browser can install the service worker.
+The quiz reads all 50 state flags from `flags/`. To populate or refresh that directory, run `bun scripts/download-flags.js` while online. The source is [Flagpedia](https://flagpedia.net/us-states).
 
-Open the quiz while online and wait for **Ready to play offline**. Setup caches the app and all 50 flag images from [Flagpedia](https://flagpedia.net/us-states), so full rounds and score-table thumbnails work without a connection afterward. The web app manifest also provides home-screen icons where supported.
+Once the files are present, run `python3 -m http.server 8000` and open `http://localhost:8000`. A local server works without internet access, including on the first visit. On an HTTPS host, open the quiz and wait for **Ready to play offline** to cache the page and its assets in the browser.
 
 ## Tests
 
