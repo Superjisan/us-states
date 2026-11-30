@@ -61,3 +61,7 @@ export function shuffledStates() {
 export function isCorrect(guess, state) {
   return guess.trim().replace(/\s+/g, " ").toLowerCase() === state.name.toLowerCase();
 }
+
+export function flagUrl(state) {
+  return `https://flagcdn.com/us-${state.code.toLowerCase()}.svg`;
+}

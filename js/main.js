@@ -1,4 +1,4 @@
-import { isCorrect, shuffledStates, states } from "./quiz.js";
+import { flagUrl, isCorrect, shuffledStates, states } from "./quiz.js";
 import { bindSuggestions } from "./suggestions.js";
 
 const round = document.querySelector("#round");
@@ -58,10 +58,6 @@ function loadGame() {
   } catch {
     return null;
   }
-}
-
-function flagUrl(state) {
-  return `https://flagcdn.com/us-${state.code.toLowerCase()}.svg`;
 }
 
 function showRound() {
@@ -206,4 +202,26 @@ if (saved) {
   }
 } else {
   startGame();
+}
+
+if ("serviceWorker" in navigator) {
+  const offlineStatus = document.querySelector("#offline-status");
+  offlineStatus.hidden = false;
+  offlineStatus.textContent = "Preparing offline play…";
+  navigator.serviceWorker.register(new URL("../sw.js", import.meta.url), { type: "module" })
+    .then(registration => {
+      const worker = registration.installing;
+      worker?.addEventListener("statechange", () => {
+        if (worker.state === "redundant" && !registration.active) {
+          offlineStatus.textContent = "Offline setup failed. Reload while online to retry.";
+        }
+      });
+      return navigator.serviceWorker.ready;
+    })
+    .then(() => {
+      offlineStatus.textContent = "Ready to play offline";
+    })
+    .catch(() => {
+      offlineStatus.textContent = "Offline setup failed. Reload while online to retry.";
+    });
 }

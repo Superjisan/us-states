@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Guess all 50 U.S. states by their flags.">
   <title>U.S. State Flags</title>
+  <meta name="theme-color" content="#163955">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/favicon.ico" sizes="any">
+  <link rel="icon" href="./icons/favicon-16x16.png" sizes="16x16" type="image/png">
+  <link rel="icon" href="./icons/favicon-32x32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -51,7 +57,10 @@
         <tbody id="score-rows"></tbody>
       </table>
     </section>
-    <footer>Flag images from <a href="https://flagpedia.net/us-states">Flagpedia</a></footer>
+    <footer>
+      <p id="offline-status" role="status" hidden></p>
+      Flag images from <a href="https://flagpedia.net/us-states">Flagpedia</a>
+    </footer>
     <noscript>Enable JavaScript to play the quiz.</noscript>
   </main>
   <script type="module" src="./js/main.js"></script>
