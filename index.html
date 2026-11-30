@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guess all 50 U.S. states by their flags.">
+  <title>U.S. State Flags</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>U.S. State Flags</h1>
+      <p>Which state flies this flag?</p>
+    </header>
+
+    <section class="quiz" aria-label="State flag quiz">
+      <div class="stats">
+        <span id="round"></span>
+        <span id="score"></span>
+      </div>
+      <div id="flag-area" class="flag-area">
+        <img id="flag" alt="State flag to identify" hidden>
+        <p id="flag-message">Loading flag…</p>
+      </div>
+      <form id="guess-form">
+        <label for="answer">State name</label>
+        <input id="answer" type="text" list="states" autocomplete="off" spellcheck="false" required>
+        <datalist id="states"></datalist>
+        <div class="actions">
+          <button id="submit" type="submit">Check answer</button>
+          <button id="skip" type="button" class="secondary">Skip</button>
+          <button id="next" type="button" hidden>Next flag</button>
+        </div>
+      </form>
+      <p id="feedback" role="status"></p>
+      <button id="replay" type="button" hidden>Play again</button>
+      <table id="score-table" hidden>
+        <caption>Round results</caption>
+        <thead>
+          <tr>
+            <th scope="col">State</th>
+            <th scope="col">Your guess</th>
+            <th scope="col">Result</th>
+          </tr>
+        </thead>
+        <tbody id="score-rows"></tbody>
+      </table>
+    </section>
+    <footer>Flag images from <a href="https://flagpedia.net/us-states">Flagpedia</a></footer>
+    <noscript>Enable JavaScript to play the quiz.</noscript>
+  </main>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
