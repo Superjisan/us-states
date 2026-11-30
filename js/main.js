@@ -112,6 +112,10 @@ function finishRound(guess) {
   if (matched) correct++;
   score.textContent = `Score: ${correct}`;
   addScoreRow(state, guess, matched);
+  if (matched) {
+    advanceRound(`Correct! ${state.name}.`);
+    return;
+  }
   showRoundResult(state, guess, matched);
   saveGame();
   next.focus();
@@ -135,6 +139,7 @@ flag.addEventListener("load", () => {
   flag.hidden = false;
   flagMessage.hidden = true;
   submit.disabled = false;
+  if (!submit.hidden) checkTypedAnswer();
 });
 
 flag.addEventListener("error", () => {
@@ -151,13 +156,26 @@ form.addEventListener("submit", event => {
   finishRound(answer.value);
 });
 
-answer.addEventListener("input", saveGame);
-answer.addEventListener("change", saveGame);
+function checkTypedAnswer(event) {
+  if (index < rounds.length && !event?.isComposing && !submit.disabled &&
+      !submit.hidden && isCorrect(answer.value, rounds[index])) {
+    finishRound(answer.value);
+    return;
+  }
+  saveGame();
+}
+
+answer.addEventListener("input", checkTypedAnswer);
+answer.addEventListener("change", checkTypedAnswer);
+answer.addEventListener("compositionend", checkTypedAnswer);
 skip.addEventListener("click", () => finishRound(null));
-next.addEventListener("click", () => {
+next.addEventListener("click", () => advanceRound());
+
+function advanceRound(message = "") {
   index++;
   if (index < rounds.length) {
     showRound();
+    feedback.textContent = message;
     saveGame();
     answer.focus();
     return;
@@ -165,7 +183,7 @@ next.addEventListener("click", () => {
   showResults();
   saveGame();
   replay.focus();
-});
+}
 
 function showResults() {
   round.textContent = "Quiz complete";
