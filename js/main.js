@@ -1,4 +1,5 @@
 import { isCorrect, shuffledStates, states } from "./quiz.js";
+import { bindSuggestions } from "./suggestions.js";
 
 const round = document.querySelector("#round");
 const score = document.querySelector("#score");
@@ -15,17 +16,56 @@ const replay = document.querySelector("#replay");
 const scoreTable = document.querySelector("#score-table");
 const scoreRows = document.querySelector("#score-rows");
 
-document.querySelector("#states").replaceChildren(...states.map(({ name }) => {
-  const option = document.createElement("option");
-  option.value = name;
-  return option;
-}));
+const closeSuggestions = bindSuggestions(
+  answer,
+  document.querySelector("#answer-suggestions"),
+  states.map(({ name }) => name),
+);
 
 let rounds;
 let index;
 let correct;
+let guesses;
+const storageKey = "us-states:quiz:v1";
+
+function saveGame() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({
+      codes: rounds.map(({ code }) => code),
+      index,
+      guesses,
+      draft: answer.value,
+    }));
+  } catch {
+    // The quiz remains playable when storage is unavailable.
+  }
+}
+
+function loadGame() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (!saved) return null;
+    const { codes, index, guesses, draft } = saved;
+    if (!Array.isArray(codes) || codes.length !== states.length ||
+        new Set(codes).size !== states.length || !Number.isInteger(index) ||
+        index < 0 || index > states.length || !Array.isArray(guesses) ||
+        guesses.length < index || guesses.length > Math.min(index + 1, states.length) ||
+        !guesses.every(guess => guess === null || typeof guess === "string") ||
+        typeof draft !== "string") return null;
+
+    const restoredRounds = codes.map(code => states.find(state => state.code === code));
+    return restoredRounds.every(Boolean) ? { ...saved, rounds: restoredRounds } : null;
+  } catch {
+    return null;
+  }
+}
+
+function flagUrl(state) {
+  return `https://flagcdn.com/us-${state.code.toLowerCase()}.svg`;
+}
 
 function showRound() {
+  closeSuggestions();
   round.textContent = `Flag ${index + 1} of ${rounds.length}`;
   score.textContent = `Score: ${correct}`;
   feedback.textContent = "";
@@ -39,34 +79,45 @@ function showRound() {
   flag.hidden = true;
   flagMessage.hidden = false;
   flagMessage.textContent = "Loading flag…";
-  flag.src = `https://flagcdn.com/us-${rounds[index].code.toLowerCase()}.svg`;
+  flag.src = flagUrl(rounds[index]);
 }
 
-function finishRound(guess) {
-  const state = rounds[index];
-  const matched = guess !== undefined && isCorrect(guess, state);
-  if (matched) correct++;
-  score.textContent = `Score: ${correct}`;
-  const result = guess === undefined ? "Skipped" : matched ? "Correct" : "Incorrect";
+function addScoreRow(state, guess, matched) {
+  const result = guess === null ? "Skipped" : matched ? "Correct" : "Incorrect";
   const row = scoreRows.insertRow(0);
   const stateCell = row.insertCell();
   const thumbnail = document.createElement("img");
   thumbnail.className = "score-flag";
   thumbnail.alt = "";
   thumbnail.addEventListener("error", () => thumbnail.remove(), { once: true });
-  thumbnail.src = flag.src;
+  thumbnail.src = flagUrl(state);
   stateCell.append(thumbnail, state.name);
   for (const value of [guess?.trim() ?? "—", result]) {
     row.insertCell().textContent = value;
   }
   scoreTable.hidden = false;
+}
+
+function showRoundResult(state, guess, matched) {
+  closeSuggestions();
   feedback.textContent = matched ? `Correct! ${state.name}.` :
-    guess === undefined ? `Skipped. The answer was ${state.name}.` :
+    guess === null ? `Skipped. The answer was ${state.name}.` :
     `The answer was ${state.name}.`;
   answer.disabled = true;
   submit.hidden = true;
   skip.hidden = true;
   next.hidden = false;
+}
+
+function finishRound(guess) {
+  const state = rounds[index];
+  const matched = guess !== null && isCorrect(guess, state);
+  guesses.push(guess);
+  if (matched) correct++;
+  score.textContent = `Score: ${correct}`;
+  addScoreRow(state, guess, matched);
+  showRoundResult(state, guess, matched);
+  saveGame();
   next.focus();
 }
 
@@ -74,12 +125,14 @@ function startGame() {
   rounds = shuffledStates();
   index = 0;
   correct = 0;
+  guesses = [];
   scoreRows.replaceChildren();
   scoreTable.hidden = true;
   flagArea.hidden = false;
   form.hidden = false;
   replay.hidden = true;
   showRound();
+  saveGame();
 }
 
 flag.addEventListener("load", () => {
@@ -102,24 +155,55 @@ form.addEventListener("submit", event => {
   finishRound(answer.value);
 });
 
-skip.addEventListener("click", () => finishRound());
+answer.addEventListener("input", saveGame);
+answer.addEventListener("change", saveGame);
+skip.addEventListener("click", () => finishRound(null));
 next.addEventListener("click", () => {
   index++;
   if (index < rounds.length) {
     showRound();
+    saveGame();
     answer.focus();
     return;
   }
+  showResults();
+  saveGame();
+  replay.focus();
+});
+
+function showResults() {
   round.textContent = "Quiz complete";
+  score.textContent = `Score: ${correct}`;
   flagArea.hidden = true;
   form.hidden = true;
   feedback.textContent = `You identified ${correct} of ${rounds.length} state flags.`;
   replay.hidden = false;
-  replay.focus();
-});
+}
 replay.addEventListener("click", () => {
   startGame();
   answer.focus();
 });
 
-startGame();
+const saved = loadGame();
+if (saved) {
+  ({ rounds, index, guesses } = saved);
+  correct = 0;
+  guesses.forEach((guess, roundIndex) => {
+    const state = rounds[roundIndex];
+    const matched = guess !== null && isCorrect(guess, state);
+    if (matched) correct++;
+    addScoreRow(state, guess, matched);
+  });
+  if (index === rounds.length) {
+    showResults();
+  } else {
+    showRound();
+    answer.value = saved.draft;
+    if (index < guesses.length) {
+      const guess = guesses[index];
+      showRoundResult(rounds[index], guess, guess !== null && isCorrect(guess, rounds[index]));
+    }
+  }
+} else {
+  startGame();
+}

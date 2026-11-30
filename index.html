@@ -25,8 +25,12 @@
       </div>
       <form id="guess-form">
         <label for="answer">State name</label>
-        <input id="answer" type="text" list="states" autocomplete="off" spellcheck="false" required>
-        <datalist id="states"></datalist>
+        <div class="answer-wrapper">
+          <input id="answer" type="text" role="combobox" aria-autocomplete="list"
+            aria-controls="answer-suggestions" aria-expanded="false"
+            autocomplete="off" spellcheck="false" required>
+          <div id="answer-suggestions" role="listbox" aria-label="Matching states" hidden></div>
+        </div>
         <div class="actions">
           <button id="submit" type="submit">Check answer</button>
           <button id="skip" type="button" class="secondary">Skip</button>

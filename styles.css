@@ -41,6 +41,21 @@ header p { margin: .4rem 0 0; color: #435a70; }
 label { display: block; margin-bottom: .4rem; font-weight: 650; }
 input, button { font: inherit; border-radius: .4rem; }
 input { width: 100%; padding: .7rem .75rem; border: 1px solid #8294a6; }
+.answer-wrapper { position: relative; }
+#answer-suggestions {
+  position: absolute;
+  z-index: 1;
+  inset: 100% 0 auto;
+  max-height: 12rem;
+  overflow-y: auto;
+  border: 1px solid #8294a6;
+  border-radius: 0 0 .4rem .4rem;
+  background: white;
+  box-shadow: 0 .5rem 1rem #172c4126;
+}
+#answer-suggestions [role="option"] { padding: .55rem .75rem; cursor: pointer; }
+#answer-suggestions [role="option"]:hover,
+#answer-suggestions [aria-selected="true"] { background: #e2edf5; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 button { padding: .65rem 1rem; border: 1px solid #164b70; background: #164b70; color: white; cursor: pointer; }
 button.secondary { background: white; color: #164b70; }
