@@ -17,10 +17,14 @@
   <main>
     <header>
       <h1>U.S. State Flags</h1>
-      <p>Which state flies this flag?</p>
+      <p id="mode-prompt">Which state flies this flag?</p>
     </header>
 
-    <section class="quiz" aria-label="State flag quiz">
+    <section class="quiz" aria-label="State flags">
+      <div class="mode-toggle" role="group" aria-label="Game mode">
+        <button id="play-mode" type="button" aria-pressed="true">Play</button>
+        <button id="study-mode" type="button" aria-pressed="false">Study</button>
+      </div>
       <div class="stats">
         <span id="round"></span>
         <span id="score"></span>
@@ -28,6 +32,14 @@
       <div id="flag-area" class="flag-area">
         <img id="flag" alt="State flag to identify" hidden>
         <p id="flag-message">Loading flag…</p>
+      </div>
+      <div id="study-controls" hidden>
+        <p id="study-name" role="status"></p>
+        <div class="actions">
+          <button id="study-prev" type="button" class="secondary">Previous flag</button>
+          <button id="study-reveal" type="button" aria-controls="study-name" aria-expanded="false">Reveal state</button>
+          <button id="study-next" type="button" class="secondary">Next flag</button>
+        </div>
       </div>
       <form id="guess-form">
         <label for="answer">State name</label>

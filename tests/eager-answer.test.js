@@ -29,7 +29,7 @@ class Element extends EventTarget {
   }
 }
 
-test("correct typed and selected state names advance without submitting the form", async () => {
+test("eager answers advance and Study mode preserves quiz progress", async () => {
   const elements = new Map();
   const element = selector => {
     if (!elements.has(selector)) elements.set(selector, new Element());
@@ -41,11 +41,16 @@ test("correct typed and selected state names advance without submitting the form
     guesses: [],
     draft: "",
   };
+  const studyCodes = [...saved.codes].reverse();
+  let savedStudy = { studying: false, index: 0, codes: studyCodes };
   const globals = {
     document: { querySelector: element, createElement: () => new Element() },
     localStorage: {
-      getItem: () => JSON.stringify(saved),
-      setItem: (_, value) => { saved = JSON.parse(value); },
+      getItem: key => JSON.stringify(key === "us-states:study:v1" ? savedStudy : saved),
+      setItem: (key, value) => {
+        if (key === "us-states:study:v1") savedStudy = JSON.parse(value);
+        else saved = JSON.parse(value);
+      },
     },
   };
   const original = Object.fromEntries(Object.keys(globals).map(key =>
@@ -87,6 +92,32 @@ test("correct typed and selected state names advance without submitting the form
     expect(saved.guesses).toEqual(["Alabama", "Alaska"]);
     expect(element("#round").textContent).toBe("Flag 3 of 50");
     expect(element("#score").textContent).toBe("Score: 2");
+
+    const click = selector => element(selector).dispatchEvent(new Event("click"));
+    type("Ari");
+    click("#study-mode");
+    expect(element("#guess-form").hidden).toBe(true);
+    expect(element("#score-table").hidden).toBe(true);
+    expect(flag.src).toBe("./flags/us-wy.svg");
+    expect(element("#study-name").textContent).toBe("");
+    click("#study-reveal");
+    expect(element("#study-name").textContent).toBe("Wyoming");
+    click("#study-prev");
+    expect(flag.src).toBe("./flags/us-al.svg");
+    expect(element("#study-name").textContent).toBe("");
+    click("#study-next");
+    click("#study-next");
+    expect(savedStudy).toEqual({ studying: true, index: 1, codes: studyCodes });
+    expect(flag.src).toBe("./flags/us-wi.svg");
+    flag.dispatchEvent(new Event("load"));
+    expect(saved.guesses).toEqual(["Alabama", "Alaska"]);
+
+    click("#play-mode");
+    expect(element("#guess-form").hidden).toBe(false);
+    expect(element("#score-table").hidden).toBe(false);
+    expect(flag.src).toBe("./flags/us-az.svg");
+    expect(answer.value).toBe("Ari");
+    expect(saved.index).toBe(2);
   } finally {
     for (const [key, descriptor] of Object.entries(original)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
