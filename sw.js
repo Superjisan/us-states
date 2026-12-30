@@ -1,7 +1,7 @@
 import { flagUrl, states } from "./js/quiz.js";
 
 const cachePrefix = `us-states:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}v5`;
+const cacheName = `${cachePrefix}v6`;
 const shellFiles = [
   "./index.html",
   "./styles.css",

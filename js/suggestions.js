@@ -1,4 +1,4 @@
-export function bindSuggestions(input, listbox, names) {
+export function bindSuggestions(input, listbox, getNames) {
   let activeIndex = -1;
 
   function close() {
@@ -20,7 +20,7 @@ export function bindSuggestions(input, listbox, names) {
     const query = input.value.trim().replace(/\s+/g, " ").toLowerCase();
     if (!query) return;
 
-    const matches = names.filter(name => name.toLowerCase().includes(query)).slice(0, 12);
+    const matches = getNames().filter(name => name.toLowerCase().includes(query)).slice(0, 12);
     if (!matches.length) return;
 
     listbox.replaceChildren(...matches.map((name, index) => {

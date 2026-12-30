@@ -43,13 +43,22 @@ test("eager answers advance and Study mode preserves quiz progress", async () =>
   };
   const studyCodes = [...saved.codes].reverse();
   let savedStudy = { studying: false, index: 0, codes: studyCodes };
+  const storage = new Map([
+    ["us-states:capitals:v1", JSON.stringify({ codes: studyCodes, index: 0, guesses: [], draft: "" })],
+    ["us-states:capitals-study:v1", JSON.stringify({ studying: false, index: 0, codes: saved.codes })],
+  ]);
   const globals = {
     document: { querySelector: element, createElement: () => new Element() },
     localStorage: {
-      getItem: key => JSON.stringify(key === "us-states:study:v1" ? savedStudy : saved),
+      getItem: key => {
+        if (key === "us-states:quiz:v1") return JSON.stringify(saved);
+        if (key === "us-states:study:v1") return JSON.stringify(savedStudy);
+        return storage.get(key) ?? null;
+      },
       setItem: (key, value) => {
-        if (key === "us-states:study:v1") savedStudy = JSON.parse(value);
-        else saved = JSON.parse(value);
+        if (key === "us-states:quiz:v1") saved = JSON.parse(value);
+        else if (key === "us-states:study:v1") savedStudy = JSON.parse(value);
+        else storage.set(key, value);
       },
     },
   };
@@ -118,6 +127,55 @@ test("eager answers advance and Study mode preserves quiz progress", async () =>
     expect(flag.src).toBe("./flags/us-az.svg");
     expect(answer.value).toBe("Ari");
     expect(saved.index).toBe(2);
+
+    click("#capitals-subject");
+    expect(JSON.parse(storage.get("us-states:view:v1"))).toEqual({ subject: "capitals", studying: false });
+    expect(saved.draft).toBe("Ari");
+    expect(element("#capital-state").textContent).toBe("What is the capital of Wyoming?");
+    expect(element("#round").textContent).toBe("Capital 1 of 50");
+    expect(element("#score").textContent).toBe("Score: 0");
+    expect(element("#score-table").hidden).toBe(true);
+    expect(answer.value).toBe("");
+    type("Chey");
+    expect(element("#answer-suggestions").children[0].textContent).toBe("Cheyenne");
+    type("cheyenne");
+    const capitals = () => JSON.parse(storage.get("us-states:capitals:v1"));
+    expect(capitals().index).toBe(1);
+    expect(capitals().guesses).toEqual(["cheyenne"]);
+    expect(element("#round").textContent).toBe("Capital 2 of 50");
+    expect(element("#score").textContent).toBe("Score: 1");
+    expect(element("#capital-state").textContent).toBe("What is the capital of Wisconsin?");
+    click("#skip");
+    expect(element("#feedback").textContent).toBe("Skipped. The answer was Madison.");
+    expect(capitals().guesses).toEqual(["cheyenne", null]);
+
+    click("#study-mode");
+    expect(element("#guess-form").hidden).toBe(true);
+    expect(element("#capital-state").textContent).toBe("What is the capital of Alabama?");
+    expect(element("#study-reveal").textContent).toBe("Reveal capital");
+    click("#study-reveal");
+    expect(element("#study-name").textContent).toBe("Montgomery");
+    click("#study-next");
+    expect(element("#round").textContent).toBe("Capital 2 of 50");
+    expect(JSON.parse(storage.get("us-states:capitals-study:v1")).index).toBe(1);
+
+    click("#flags-subject");
+    expect(element("#study-name").textContent).toBe("");
+    expect(element("#study-reveal").textContent).toBe("Reveal state");
+    expect(element("#capital-state").hidden).toBe(true);
+    expect(flag.src).toBe("./flags/us-wi.svg");
+
+    click("#play-mode");
+    expect(element("#capital-state").hidden).toBe(true);
+    expect(element("#round").textContent).toBe("Flag 3 of 50");
+    expect(element("#score").textContent).toBe("Score: 2");
+    expect(answer.value).toBe("Ari");
+    expect(saved.guesses).toEqual(["Alabama", "Alaska"]);
+
+    click("#capitals-subject");
+    expect(element("#feedback").textContent).toBe("Skipped. The answer was Madison.");
+    expect(element("#next").hidden).toBe(false);
+    expect(element("#score").textContent).toBe("Score: 1");
   } finally {
     for (const [key, descriptor] of Object.entries(original)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
