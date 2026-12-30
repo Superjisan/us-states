@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "U.S. State Flags",
-  "short_name": "State Flags",
+  "name": "U.S. States Trivia",
+  "short_name": "States Trivia",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
