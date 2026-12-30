@@ -7,6 +7,7 @@ const flagArea = document.querySelector("#flag-area");
 const flag = document.querySelector("#flag");
 const flagMessage = document.querySelector("#flag-message");
 const form = document.querySelector("#guess-form");
+const answerLabel = document.querySelector("#answer-label");
 const answer = document.querySelector("#answer");
 const submit = document.querySelector("#submit");
 const skip = document.querySelector("#skip");
@@ -16,42 +17,80 @@ const replay = document.querySelector("#replay");
 const scoreTable = document.querySelector("#score-table");
 const scoreRows = document.querySelector("#score-rows");
 const modePrompt = document.querySelector("#mode-prompt");
+const capitalState = document.querySelector("#capital-state");
+const subjectButtons = {
+  flags: document.querySelector("#flags-subject"),
+  capitals: document.querySelector("#capitals-subject"),
+};
 const playMode = document.querySelector("#play-mode");
 const studyMode = document.querySelector("#study-mode");
+const studyPrev = document.querySelector("#study-prev");
+const studyNext = document.querySelector("#study-next");
 const studyControls = document.querySelector("#study-controls");
 const studyName = document.querySelector("#study-name");
 const studyReveal = document.querySelector("#study-reveal");
 
+const stateNames = states.map(({ name }) => name);
+const capitalNames = states.map(({ capital }) => capital);
 const closeSuggestions = bindSuggestions(
   answer,
   document.querySelector("#answer-suggestions"),
-  states.map(({ name }) => name),
+  () => subject === "capitals" ? capitalNames : stateNames,
 );
 
-let rounds;
-let index;
-let correct;
-let guesses;
+const gameConfigs = {
+  flags: {
+    storageKey: "us-states:quiz:v1",
+    field: "name",
+    unit: "Flag",
+    nextLabel: "Next flag",
+    label: "State name",
+    prompt: "Which state flies this flag?",
+    noun: "state flags",
+    studyStorageKey: "us-states:study:v1",
+    studyPrompt: "Browse flags and reveal their states.",
+    studyUnit: "flag",
+    revealNoun: "state",
+  },
+  capitals: {
+    storageKey: "us-states:capitals:v1",
+    field: "capital",
+    unit: "Capital",
+    nextLabel: "Next state",
+    label: "Capital city",
+    prompt: "Name the capital of each state.",
+    noun: "state capitals",
+    studyStorageKey: "us-states:capitals-study:v1",
+    studyPrompt: "Browse states and reveal their capitals.",
+    studyUnit: "state",
+    revealNoun: "capital",
+  },
+};
+const viewStorageKey = "us-states:view:v1";
+
+let subject = "flags";
 let studying = false;
-let studyIndex = 0;
-let studyRounds = shuffledStates();
-const storageKey = "us-states:quiz:v1";
-const studyStorageKey = "us-states:study:v1";
+let game;
+
+function newGame() {
+  return { rounds: shuffledStates(), index: 0, correct: 0, guesses: [], draft: "" };
+}
 
 function saveGame() {
+  if (!studying) game.draft = answer.value;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({
-      codes: rounds.map(({ code }) => code),
-      index,
-      guesses,
-      draft: answer.value,
+    localStorage.setItem(game.storageKey, JSON.stringify({
+      codes: game.rounds.map(({ code }) => code),
+      index: game.index,
+      guesses: game.guesses,
+      draft: game.draft,
     }));
   } catch {
     // The quiz remains playable when storage is unavailable.
   }
 }
 
-function loadGame() {
+function loadGame(storageKey) {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
     if (!saved) return null;
@@ -62,8 +101,8 @@ function loadGame() {
         !guesses.every(guess => guess === null || typeof guess === "string") ||
         typeof draft !== "string") return null;
 
-    const restoredRounds = restoreOrder(codes);
-    return restoredRounds ? { ...saved, rounds: restoredRounds } : null;
+    const rounds = restoreOrder(codes);
+    return rounds ? { rounds, index, correct: 0, guesses, draft } : null;
   } catch {
     return null;
   }
@@ -76,19 +115,42 @@ function restoreOrder(codes) {
   return order.every(Boolean) ? order : null;
 }
 
+function loadStudy(storageKey) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const rounds = restoreOrder(saved?.codes) ?? shuffledStates();
+    const index = Number.isInteger(saved?.index) && saved.index >= 0 && saved.index < states.length ?
+      saved.index : 0;
+    return { rounds, index, studying: saved?.studying === true };
+  } catch {
+    return { rounds: shuffledStates(), index: 0, studying: false };
+  }
+}
+
+const games = Object.fromEntries(Object.entries(gameConfigs).map(([name, config]) =>
+  [name, { ...config, ...(loadGame(config.storageKey) ?? newGame()), study: loadStudy(config.studyStorageKey) }]
+));
+
+function flagGatesAnswers() {
+  return game.field === "name";
+}
+
 function showRound() {
   closeSuggestions();
-  round.textContent = `Flag ${index + 1} of ${rounds.length}`;
-  score.textContent = `Score: ${correct}`;
+  const state = game.rounds[game.index];
+  round.textContent = `${game.unit} ${game.index + 1} of ${game.rounds.length}`;
+  score.textContent = `Score: ${game.correct}`;
   feedback.textContent = "";
+  capitalState.hidden = game.field !== "capital";
+  capitalState.textContent = `What is the capital of ${state.name}?`;
   answer.value = "";
   answer.disabled = false;
   submit.hidden = false;
-  submit.disabled = true;
+  submit.disabled = flagGatesAnswers();
   skip.hidden = false;
   next.hidden = true;
-  next.textContent = index === rounds.length - 1 ? "See results" : "Next flag";
-  showFlag(rounds[index]);
+  next.textContent = game.index === game.rounds.length - 1 ? "See results" : game.nextLabel;
+  showFlag(state);
 }
 
 function showFlag(state) {
@@ -99,59 +161,69 @@ function showFlag(state) {
 }
 
 function showStudyName(revealed) {
-  studyName.textContent = revealed ? studyRounds[studyIndex].name : "";
-  studyReveal.textContent = revealed ? "Hide state" : "Reveal state";
+  const { study } = game;
+  studyName.textContent = revealed ? study.rounds[study.index][game.field] : "";
+  studyReveal.textContent = `${revealed ? "Hide" : "Reveal"} ${game.revealNoun}`;
   studyReveal.setAttribute("aria-expanded", String(revealed));
 }
 
-function showStudyFlag() {
-  round.textContent = `Flag ${studyIndex + 1} of ${studyRounds.length}`;
+function showStudyCard() {
+  const { study } = game;
+  const state = study.rounds[study.index];
+  round.textContent = `${game.unit} ${study.index + 1} of ${study.rounds.length}`;
+  capitalState.hidden = game.field !== "capital";
+  capitalState.textContent = `What is the capital of ${state.name}?`;
+  studyPrev.textContent = `Previous ${game.studyUnit}`;
+  studyNext.textContent = `Next ${game.studyUnit}`;
   showStudyName(false);
-  showFlag(studyRounds[studyIndex]);
+  showFlag(state);
 }
 
 function saveStudy() {
   try {
-    localStorage.setItem(studyStorageKey, JSON.stringify({
+    localStorage.setItem(game.studyStorageKey, JSON.stringify({
       studying,
-      index: studyIndex,
-      codes: studyRounds.map(({ code }) => code),
+      index: game.study.index,
+      codes: game.study.rounds.map(({ code }) => code),
     }));
+    localStorage.setItem(viewStorageKey, JSON.stringify({ subject, studying }));
   } catch {
     // Study mode remains usable when storage is unavailable.
   }
 }
 
-function setStudyMode(enabled) {
-  if (studying === enabled) return;
-  studying = enabled;
+function setView(nextSubject, nextStudying) {
+  if (subject === nextSubject && studying === nextStudying) return;
+  if (!studying) saveGame();
+  subject = nextSubject;
+  studying = nextStudying;
+  game = games[subject];
   closeSuggestions();
-  const completed = index === rounds.length;
+  for (const [name, button] of Object.entries(subjectButtons)) {
+    button.setAttribute("aria-pressed", String(name === subject));
+  }
   playMode.setAttribute("aria-pressed", String(!studying));
   studyMode.setAttribute("aria-pressed", String(studying));
-  modePrompt.textContent = studying ? "Browse flags and reveal their states." : "Which state flies this flag?";
   studyControls.hidden = !studying;
   score.hidden = studying;
-  form.hidden = studying || completed;
-  flagArea.hidden = !studying && completed;
   feedback.hidden = studying;
-  replay.hidden = studying || !completed;
-  scoreTable.hidden = studying || !guesses.length;
   if (studying) {
-    showStudyFlag();
-  } else if (completed) {
-    showResults();
+    modePrompt.textContent = game.studyPrompt;
+    form.hidden = true;
+    replay.hidden = true;
+    scoreTable.hidden = true;
+    flagArea.hidden = false;
+    showStudyCard();
   } else {
-    round.textContent = `Flag ${index + 1} of ${rounds.length}`;
-    submit.disabled = true;
-    showFlag(rounds[index]);
+    renderGame();
   }
   saveStudy();
 }
 
-function moveStudyFlag(direction) {
-  studyIndex = (studyIndex + direction + studyRounds.length) % studyRounds.length;
-  showStudyFlag();
+function moveStudyCard(direction) {
+  const { study } = game;
+  study.index = (study.index + direction + study.rounds.length) % study.rounds.length;
+  showStudyCard();
   saveStudy();
 }
 
@@ -164,7 +236,7 @@ function addScoreRow(state, guess, matched) {
   thumbnail.alt = "";
   thumbnail.addEventListener("error", () => thumbnail.remove(), { once: true });
   thumbnail.src = flagUrl(state);
-  stateCell.append(thumbnail, state.name);
+  stateCell.append(thumbnail, game.field === "capital" ? `${state.name} (${state.capital})` : state.name);
   for (const value of [guess?.trim() ?? "—", result]) {
     row.insertCell().textContent = value;
   }
@@ -173,9 +245,10 @@ function addScoreRow(state, guess, matched) {
 
 function showRoundResult(state, guess, matched) {
   closeSuggestions();
-  feedback.textContent = matched ? `Correct! ${state.name}.` :
-    guess === null ? `Skipped. The answer was ${state.name}.` :
-    `The answer was ${state.name}.`;
+  const expected = state[game.field];
+  feedback.textContent = matched ? `Correct! ${expected}.` :
+    guess === null ? `Skipped. The answer was ${expected}.` :
+    `The answer was ${expected}.`;
   answer.disabled = true;
   submit.hidden = true;
   skip.hidden = true;
@@ -183,14 +256,14 @@ function showRoundResult(state, guess, matched) {
 }
 
 function finishRound(guess) {
-  const state = rounds[index];
-  const matched = guess !== null && isCorrect(guess, state);
-  guesses.push(guess);
-  if (matched) correct++;
-  score.textContent = `Score: ${correct}`;
+  const state = game.rounds[game.index];
+  const matched = guess !== null && isCorrect(guess, state, game.field);
+  game.guesses.push(guess);
+  if (matched) game.correct++;
+  score.textContent = `Score: ${game.correct}`;
   addScoreRow(state, guess, matched);
   if (matched) {
-    advanceRound(`Correct! ${state.name}.`);
+    advanceRound(`Correct! ${state[game.field]}.`);
     return;
   }
   showRoundResult(state, guess, matched);
@@ -198,45 +271,68 @@ function finishRound(guess) {
   next.focus();
 }
 
-function startGame() {
-  rounds = shuffledStates();
-  index = 0;
-  correct = 0;
-  guesses = [];
+function renderGame() {
+  closeSuggestions();
+  modePrompt.textContent = game.prompt;
+  answerLabel.textContent = game.label;
   scoreRows.replaceChildren();
   scoreTable.hidden = true;
   flagArea.hidden = false;
   form.hidden = false;
   replay.hidden = true;
+  game.correct = 0;
+  game.guesses.forEach((guess, roundIndex) => {
+    const state = game.rounds[roundIndex];
+    const matched = guess !== null && isCorrect(guess, state, game.field);
+    if (matched) game.correct++;
+    addScoreRow(state, guess, matched);
+  });
+  if (game.index === game.rounds.length) {
+    showResults();
+    return;
+  }
   showRound();
+  answer.value = game.draft;
+  if (game.index < game.guesses.length) {
+    const guess = game.guesses[game.index];
+    const state = game.rounds[game.index];
+    showRoundResult(state, guess, guess !== null && isCorrect(guess, state, game.field));
+  }
+}
+
+function startGame() {
+  Object.assign(game, newGame());
+  renderGame();
   saveGame();
 }
 
 flag.addEventListener("load", () => {
   flag.hidden = false;
   flagMessage.hidden = true;
-  if (studying) return;
+  if (studying || !flagGatesAnswers()) return;
   submit.disabled = false;
   if (!submit.hidden) checkTypedAnswer();
 });
 
 flag.addEventListener("error", () => {
-  flagMessage.textContent = studying ? "Flag image unavailable." : "Flag image unavailable. Skip to continue.";
+  flagMessage.textContent = studying || !flagGatesAnswers() ?
+    "Flag image unavailable." : "Flag image unavailable. Skip to continue.";
 });
 
 form.addEventListener("submit", event => {
   event.preventDefault();
   if (submit.disabled || submit.hidden) return;
   if (!answer.value.trim()) {
-    feedback.textContent = "Enter a state name.";
+    feedback.textContent = `Enter a ${game.label.toLowerCase()}.`;
     return;
   }
   finishRound(answer.value);
 });
 
 function checkTypedAnswer(event) {
-  if (!studying && index < rounds.length && !event?.isComposing && !submit.disabled &&
-      !submit.hidden && isCorrect(answer.value, rounds[index])) {
+  if (!studying && game.index < game.rounds.length && !event?.isComposing &&
+      !submit.disabled && !submit.hidden &&
+      isCorrect(answer.value, game.rounds[game.index], game.field)) {
     finishRound(answer.value);
     return;
   }
@@ -250,8 +346,8 @@ skip.addEventListener("click", () => finishRound(null));
 next.addEventListener("click", () => advanceRound());
 
 function advanceRound(message = "") {
-  index++;
-  if (index < rounds.length) {
+  game.index++;
+  if (game.index < game.rounds.length) {
     showRound();
     feedback.textContent = message;
     saveGame();
@@ -265,56 +361,38 @@ function advanceRound(message = "") {
 
 function showResults() {
   round.textContent = "Quiz complete";
-  score.textContent = `Score: ${correct}`;
+  score.textContent = `Score: ${game.correct}`;
   flagArea.hidden = true;
   form.hidden = true;
-  feedback.textContent = `You identified ${correct} of ${rounds.length} state flags.`;
+  capitalState.hidden = true;
+  feedback.textContent = `You identified ${game.correct} of ${game.rounds.length} ${game.noun}.`;
   replay.hidden = false;
 }
+
 replay.addEventListener("click", () => {
   startGame();
   answer.focus();
 });
 
-const saved = loadGame();
-if (saved) {
-  ({ rounds, index, guesses } = saved);
-  correct = 0;
-  guesses.forEach((guess, roundIndex) => {
-    const state = rounds[roundIndex];
-    const matched = guess !== null && isCorrect(guess, state);
-    if (matched) correct++;
-    addScoreRow(state, guess, matched);
-  });
-  if (index === rounds.length) {
-    showResults();
-  } else {
-    showRound();
-    answer.value = saved.draft;
-    if (index < guesses.length) {
-      const guess = guesses[index];
-      showRoundResult(rounds[index], guess, guess !== null && isCorrect(guess, rounds[index]));
-    }
-  }
-} else {
-  startGame();
-}
+game = games.flags;
+renderGame();
+saveGame();
 
-playMode.addEventListener("click", () => setStudyMode(false));
-studyMode.addEventListener("click", () => setStudyMode(true));
+for (const [name, button] of Object.entries(subjectButtons)) {
+  button.addEventListener("click", () => setView(name, studying));
+}
+playMode.addEventListener("click", () => setView(subject, false));
+studyMode.addEventListener("click", () => setView(subject, true));
 studyReveal.addEventListener("click", () => showStudyName(!studyName.textContent));
-document.querySelector("#study-prev").addEventListener("click", () => moveStudyFlag(-1));
-document.querySelector("#study-next").addEventListener("click", () => moveStudyFlag(1));
+studyPrev.addEventListener("click", () => moveStudyCard(-1));
+studyNext.addEventListener("click", () => moveStudyCard(1));
 
 try {
-  const savedStudy = JSON.parse(localStorage.getItem(studyStorageKey));
-  studyRounds = restoreOrder(savedStudy?.codes) ?? studyRounds;
-  if (Number.isInteger(savedStudy?.index) && savedStudy.index >= 0 && savedStudy.index < states.length) {
-    studyIndex = savedStudy.index;
-    if (savedStudy.studying === true) setStudyMode(true);
-  }
+  const view = JSON.parse(localStorage.getItem(viewStorageKey));
+  if (view?.subject in games && typeof view.studying === "boolean") setView(view.subject, view.studying);
+  else if (games.flags.study.studying) setView("flags", true);
 } catch {
-  // Default to Play when the saved mode cannot be read.
+  // Default to playing flags when the saved view cannot be read.
 }
 
 if ("serviceWorker" in navigator) {

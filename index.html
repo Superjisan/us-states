@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Guess all 50 U.S. states by their flags.">
+  <meta name="description" content="Guess all 50 U.S. states by their flags, and name their capitals.">
   <title>U.S. State Flags</title>
   <meta name="theme-color" content="#163955">
   <link rel="manifest" href="./manifest.json">
@@ -21,6 +21,10 @@
     </header>
 
     <section class="quiz" aria-label="State flags">
+      <div class="mode-toggle" role="group" aria-label="Subject">
+        <button id="flags-subject" type="button" aria-pressed="true">Flags</button>
+        <button id="capitals-subject" type="button" aria-pressed="false">Capitals</button>
+      </div>
       <div class="mode-toggle" role="group" aria-label="Game mode">
         <button id="play-mode" type="button" aria-pressed="true">Play</button>
         <button id="study-mode" type="button" aria-pressed="false">Study</button>
@@ -29,6 +33,7 @@
         <span id="round"></span>
         <span id="score"></span>
       </div>
+      <p id="capital-state" hidden></p>
       <div id="flag-area" class="flag-area">
         <img id="flag" alt="State flag to identify" hidden>
         <p id="flag-message">Loading flag…</p>
@@ -42,7 +47,7 @@
         </div>
       </div>
       <form id="guess-form">
-        <label for="answer">State name</label>
+        <label id="answer-label" for="answer">State name</label>
         <div class="answer-wrapper">
           <input id="answer" type="text" role="combobox" aria-autocomplete="list"
             aria-controls="answer-suggestions" aria-expanded="false"

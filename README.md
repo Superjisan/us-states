@@ -1,6 +1,6 @@
 # U.S. State Flags
 
-Guess the state shown on each flag. Each game shuffles all 50 states and tracks how many you identify correctly.
+Guess the state shown on each flag. Each game shuffles all 50 states and tracks how many you identify correctly.  Switch to **Capitals** to name each state's capital instead.  Both subjects have **Play** and **Study** modes, and each keeps its own saved progress.
 
 ## Run locally
 
