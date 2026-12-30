@@ -1,0 +1,9 @@
+{
+  "name": "us-states",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun scripts/serve.js",
+    "test": "bun test"
+  }
+}
