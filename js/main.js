@@ -45,7 +45,7 @@ const gameConfigs = {
     unit: "Flag",
     nextLabel: "Next flag",
     label: "State name",
-    prompt: "Which state flies this flag?",
+    prompt: "Name the state for each flag.",
     noun: "state flags",
     studyStorageKey: "us-states:study:v1",
     studyPrompt: "Browse flags and reveal their states.",
