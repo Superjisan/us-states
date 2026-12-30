@@ -23,4 +23,4 @@ const server = Bun.serve({
   },
 });
 
-console.log(`Serving U.S. States Trivia at ${server.url}`);
+console.log(`Serving US States Trivia at ${server.url}`);
