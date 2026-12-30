@@ -10,6 +10,8 @@
 body { margin: 0; }
 main { width: min(100% - 2rem, 38rem); margin: 3rem auto; }
 header { margin-bottom: 1.5rem; }
+.home-link { display: inline-block; margin-bottom: .75rem; font-size: .875rem; font-weight: 650; text-decoration: none; }
+.home-link:hover { text-decoration: underline; }
 h1 { margin: 0; font-size: clamp(2rem, 6vw, 3.25rem); letter-spacing: -.045em; }
 header p { margin: .4rem 0 0; color: #435a70; }
 
